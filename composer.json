@@ -1,0 +1,13 @@
+{
+  "name": "tusitio/arca-prueba",
+  "description": "Librería de prueba para Composer",
+  "type": "library",
+  "autoload": {
+    "psr-4": {
+      "ArcaPrueba\\": "src/"
+    }
+  },
+  "require": {
+    "php": ">=7.4"
+  }
+}
