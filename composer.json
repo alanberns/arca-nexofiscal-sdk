@@ -1,13 +1,31 @@
 {
-  "name": "tusitio/arca-prueba",
-  "description": "Librería de prueba para Composer",
+  "name": "nexofiscal/arca-nexofiscal-sdk",
+  "description": "Librería php para conectar con ARCA.",
   "type": "library",
-  "autoload": {
-    "psr-4": {
-      "ArcaPrueba\\": "src/"
+  "version": "0.1",
+  "license": "MIT",
+  "authors": [
+    {
+      "name": "NexoFiscal S.A."
     }
-  },
+  ],
   "require": {
     "php": ">=7.4"
-  }
+  },
+  "autoload": {
+    "psr-4": {
+      "NexoFiscal\\ArcaNexoFiscalSdk\\": "src/"
+    }
+  },
+  "keywords": [
+    "afip",
+    "facturación",
+    "wsfe",
+    "php",
+    "cae",
+    "caea",
+    "arca",
+    "sdk",
+    "facturación electrónica"
+  ]
 }
