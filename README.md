@@ -32,4 +32,24 @@ $wsfe = new WsfeService($cuit, $cert, $key, false, $apiToken); // homologación
 $last_voucher = $wsfe->obtenerUltimoComprobante($punto_de_venta, $tipo_comprobante);
 ```
 
+```php
+use NexoFiscal\ArcaNexoFiscalSdk\Services\PadronA13Service;
+
+$padronA13 = new PadronA13Service($cuit, $cert, $key, false, $apiToken); // homologación
+$cuitObtenido = $padronA13->consultarCuitPorDni($documento);
+```
+
+```php
+use NexoFiscal\ArcaNexoFiscalSdk\Services\ConstanciaInscripcionService;
+
+$constInscripcion = new ConstanciaInscripcionService($cuit, $cert, $key, false, $apiToken); // homologación
+$infoCuit = $constInscripcion->obtenerUltimoComprobante($cuitConsulta);
+```
+
+Capturar errores:
+```php
+$respuesta = $wsfe->obtenerUltimoComprobante($punto_de_venta, $tipo_comprobante);
+
+if isset($respuesta['errores']) { $errores = $respuesta['errores']}
+```
 ---
