@@ -50,7 +50,7 @@ class SolicitarCAEValidator {
             $fecha = $datos['CbteFch'];
             $hoy = date('Ymd');
             if ($fecha > $hoy) {
-                $errores[] = 'Fecha de comprobante no puede ser en el futuro';
+                $errores[] = 'Fecha de comprobante demasiado lejana en el futuro';
             }
             if ($fecha < date('Ymd', strtotime('-1 month'))) {
                 $errores[] = 'Fecha de comprobante demasiado antigua';
@@ -68,17 +68,17 @@ class SolicitarCAEValidator {
             $fechas_servicio = ['FchServDesde', 'FchServHasta'];
             foreach ($fechas_servicio as $campo) {
                 if (empty($datos[$campo]) || !preg_match('/^\d{8}$/', $datos[$campo])) {
-                    $errores[] = "$campo debe estar presente y en formato aaaammdd para servicios";
+                    $errores[] = "Fecha de servicio debe estar presente y en formato aaaammdd para comprobante con servicios. [$campo]";
                 }
             }
             if (isset($datos['FchServDesde'], $datos['FchServHasta']) && $datos['FchServDesde'] > $datos['FchServHasta']) {
-                $errores[] = 'FchServDesde no puede ser mayor que FchServHasta';
+                $errores[] = 'La fecha de inicio de servicio no puede ser posterior a la fecha de fin de servicio. [FchServDesde <= FchServHasta]';
             }
         } else if ($concepto === 1) {
             $fechas_servicio = ['FchServDesde', 'FchServHasta'];
             foreach ($fechas_servicio as $campo) {
                 if (!empty($datos[$campo])) {
-                    $errores[] = "$campo debe ser null o no enviarse para comprobantes sin servicios";
+                    $errores[] = "No enviar fechas de servicio para comprobantes sin servicios. [$campo]";
                 }
             }
         }
@@ -88,12 +88,12 @@ class SolicitarCAEValidator {
             if (empty($datos['FchVtoPago']) || !preg_match('/^\d{8}$/', $datos['FchVtoPago'])) {
                 $errores[] = 'FchVtoPago debe estar presente y en formato aaaammdd para Factura de Crédito Electrónica';
             } else if (!empty($datos['CbteFch']) && $datos['FchVtoPago'] < $datos['CbteFch']) {
-                $errores[] = 'FchVtoPago debe ser igual o posterior a la fecha del comprobante';
+                $errores[] = 'La fecha de vencimiento debe ser igual o posterior a la fecha del comprobante. [FchVtoPago >= CbteFch]';
             }
         } else if (in_array($cbteTipo, $notasFCE)) {
             // Para notas FCE no debe enviarse FchVtoPago
             if (!empty($datos['FchVtoPago'])) {
-                $errores[] = 'FchVtoPago debe ser null o no enviarse para notas de crédito/débito electrónicas';
+                $errores[] = 'Fecha de vencimiento no debe enviarse para notas de crédito/débito electrónicas [FchVtoPago]';
             }
         }
         return $errores;
@@ -106,11 +106,11 @@ class SolicitarCAEValidator {
         $errores = [];
         // Si ImpIVA > 0, debe existir el array Iva
         if (isset($datos['ImpIVA']) && $datos['ImpIVA'] > 0 && empty($datos['Iva'])) {
-            $errores[] = 'ImpIVA > 0 pero falta array Iva';
+            $errores[] = 'No se informó el detalle de IVA [ImpIVA > 0 pero falta array Iva]';
         }
         // Si hay tributos, array Tributos debe estar presente y bien formado
         if (isset($datos['ImpTrib']) && $datos['ImpTrib'] > 0 && empty($datos['Tributos'])) {
-            $errores[] = 'ImpTrib > 0 pero falta array Tributos';
+            $errores[] = 'No se informó el detalle de tributos [ImpTrib > 0 pero falta array Tributos]';
         }
         // Para Factura C, no debe haber IVA ni tributos
         if (isset($datos['CbteTipo']) && in_array($datos['CbteTipo'], [11, 12, 13, 15]) &&
@@ -139,7 +139,8 @@ class SolicitarCAEValidator {
                         empty($comp['PtoVta']) ||
                         empty($comp['Nro'])
                     ) {
-                        $errores[] = 'Comprobante asociado incompleto: requiere Tipo, PtoVta y Nro';
+                        $errores[] = 'Faltan informar datos del comprobante asociado: requiere punto de venta, tipo de comprobante y número. [PtoVta, Tipo y Nro]';
+
                     }
                 }
             }
@@ -180,7 +181,7 @@ class SolicitarCAEValidator {
             }
         }
         if (!empty($faltantes)) {
-            return ['Faltan campos obligatorios: ' . implode(', ', $faltantes)];
+            return ['Faltan informar datos obligatorios. [campos obligatorios: ' . implode(', ', $faltantes) . ']'];
         }
         return [];
     }
@@ -193,19 +194,19 @@ class SolicitarCAEValidator {
     private static function validarMontos(array $datos) {
         $errores = [];
         if (isset($datos['ImpTotal']) && $datos['ImpTotal'] <= 0) {
-            $errores[] = 'ImpTotal debe ser mayor a 0';
+            $errores[] = 'El total debe ser mayor a 0 [ImpTotal]';
         }
         $itemsImp = ['ImpNeto', 'ImpIVA', 'ImpOpEx', 'ImpTrib', 'ImpTotConc'];
         foreach ($itemsImp as $itemImp) {
             if (isset($datos[$itemImp]) && $datos[$itemImp] < 0) {
-                $errores[] = "$itemImp no puede ser negativo";
+                $errores[] = "Los montos no pueden ser negativos.[$itemImp]";
             }
         }
         // Suma de montos ≈ ImpTotal (tolerancia $0.02)
         if (isset($datos['ImpNeto'], $datos['ImpIVA'], $datos['ImpOpEx'], $datos['ImpTrib'], $datos['ImpTotConc'], $datos['ImpTotal'])) {
             $suma = $datos['ImpNeto'] + $datos['ImpIVA'] + $datos['ImpOpEx'] + $datos['ImpTrib'] + $datos['ImpTotConc'];
             if (abs($suma - $datos['ImpTotal']) > 0.02) {
-                $errores[] = 'La suma de montos no coincide con ImpTotal (tolerancia $0.02)';
+                $errores[] = 'La suma de los montos no coincide con el total. [ImpTotal - tolerancia $0.02]';
             }
         }
         return $errores;
@@ -230,19 +231,19 @@ class SolicitarCAEValidator {
 
         $errores = [];
         if (isset($datos['CbteTipo']) && !in_array(intval($datos['CbteTipo']), $cbteTiposValidos, true)) {
-            $errores[] = 'CbteTipo inválido';
+            $errores[] = 'Tipo de comprobante no válido. [CbteTipo inválido]';
         }
         if (isset($datos['Concepto']) && !in_array(intval($datos['Concepto']), $conceptosValidos, true)) {
-            $errores[] = 'Concepto inválido';
+            $errores[] = 'Concepto no válido. [Concepto inválido]';
         }
         if (isset($datos['DocTipo']) && !in_array(intval($datos['DocTipo']), $docTiposValidos, true)) {
-            $errores[] = 'DocTipo inválido';
+            $errores[] = 'Tipo de documento no válido. [DocTipo inválido]';
         }
         if (isset($datos['IdCondicionIVA']) && !in_array(intval($datos['IdCondicionIVA']), $condicionIVAValidos, true)) {
-            $errores[] = 'IdCondicionIVA inválido';
+            $errores[] = 'Condición de IVA no válida. [IdCondicionIVA inválido]';
         }
         if (isset($datos['MonId']) && !in_array($datos['MonId'], $monedasValidas, true)) {
-            $errores[] = 'MonId inválido';
+            $errores[] = 'Moneda no válida. [MonId inválido]';
         }
         return $errores;
     }
@@ -271,10 +272,10 @@ class SolicitarCAEValidator {
                 }
             }
             if (!$cbuValido) {
-                $errores[] = 'FCE requiere opcional Id 2101 (CBU) con valor válido (22 dígitos)';
+                $errores[] = 'Factura electrónica requiere indicar CBU. [opcional Id 2101 (CBU) con valor válido (22 dígitos)]';
             }
             if (!$transferenciaValida) {
-                $errores[] = 'FCE requiere opcional Id 27 (Transferencia) con valor válido ("ADC" o "SCA")';
+                $errores[] = 'Factura electrónica requiere indicar transferencia. [opcional Id 27 (Transferencia) con valor válido ("ADC" o "SCA")]';
             }
         }
         return $errores;
