@@ -43,7 +43,7 @@ class RegistrarCompCAEAValidator{
             }
         }
         if (!empty($faltantes)) {
-            return ['Faltan campos obligatorios: ' . implode(', ', $faltantes)];
+            return ['Faltan informar datos obligatorios. [campos obligatorios: ' . implode(', ', $faltantes) . ']'];
         }
         return [];
     }
@@ -54,18 +54,19 @@ class RegistrarCompCAEAValidator{
     private static function validarMontos(array $datos) {
         $errores = [];
         if (isset($datos['ImpTotal']) && $datos['ImpTotal'] <= 0) {
-            $errores[] = 'ImpTotal debe ser mayor a 0';
+            $errores[] = 'El total debe ser mayor a 0 [ImpTotal]';
         }
         $itemsImp = ['ImpNeto', 'ImpIVA', 'ImpOpEx', 'ImpTrib', 'ImpTotConc'];
         foreach ($itemsImp as $itemImp) {
             if (isset($datos[$itemImp]) && $datos[$itemImp] < 0) {
-                $errores[] = "$itemImp no puede ser negativo";
+                $errores[] = "Los montos no pueden ser negativos.[$itemImp]";
             }
         }
+        // Suma de montos ≈ ImpTotal (tolerancia $0.02)
         if (isset($datos['ImpNeto'], $datos['ImpIVA'], $datos['ImpOpEx'], $datos['ImpTrib'], $datos['ImpTotConc'], $datos['ImpTotal'])) {
             $suma = $datos['ImpNeto'] + $datos['ImpIVA'] + $datos['ImpOpEx'] + $datos['ImpTrib'] + $datos['ImpTotConc'];
             if (abs($suma - $datos['ImpTotal']) > 0.02) {
-                $errores[] = 'La suma de montos no coincide con ImpTotal (tolerancia $0.02)';
+                $errores[] = 'La suma de los montos no coincide con el total. [ImpTotal - tolerancia $0.02]';
             }
         }
         return $errores;
@@ -91,17 +92,17 @@ class RegistrarCompCAEAValidator{
             $fechas_servicio = ['FchServDesde', 'FchServHasta', 'FchVtoPago'];
             foreach ($fechas_servicio as $campo) {
                 if (empty($datos[$campo]) || !preg_match('/^\d{8}$/', $datos[$campo])) {
-                    $errores[] = "$campo debe estar presente y en formato aaaammdd para servicios";
+                    $errores[] = "Fecha de servicio debe estar presente y en formato aaaammdd para comprobante con servicios. [$campo]";
                 }
             }
             if (isset($datos['FchServDesde'], $datos['FchServHasta']) && $datos['FchServDesde'] > $datos['FchServHasta']) {
-                $errores[] = 'FchServDesde no puede ser mayor que FchServHasta';
+                $errores[] = 'La fecha de inicio de servicio no puede ser posterior a la fecha de fin de servicio. [FchServDesde <= FchServHasta]';
             }
         } else if ($concepto === 1 || $concepto === 4) {
             $fechas_servicio = ['FchServDesde', 'FchServHasta', 'FchVtoPago'];
             foreach ($fechas_servicio as $campo) {
                 if (!empty($datos[$campo])) {
-                    $errores[] = "$campo debe ser null o no enviarse para comprobantes sin servicios";
+                    $errores[] = "No enviar fechas de servicio para comprobantes sin servicios. [$campo]";
                 }
             }
         }
@@ -113,12 +114,15 @@ class RegistrarCompCAEAValidator{
      */
     private static function validarIVAyTributos(array $datos) {
         $errores = [];
+        // Si ImpIVA > 0, debe existir el array Iva
         if (isset($datos['ImpIVA']) && $datos['ImpIVA'] > 0 && empty($datos['Iva'])) {
-            $errores[] = 'ImpIVA > 0 pero falta array Iva';
+            $errores[] = 'No se informó el detalle de IVA [ImpIVA > 0 pero falta array Iva]';
         }
+        // Si hay tributos, array Tributos debe estar presente y bien formado
         if (isset($datos['ImpTrib']) && $datos['ImpTrib'] > 0 && empty($datos['Tributos'])) {
-            $errores[] = 'ImpTrib > 0 pero falta array Tributos';
+            $errores[] = 'No se informó el detalle de tributos [ImpTrib > 0 pero falta array Tributos]';
         }
+        // Para Factura C, no debe haber IVA ni tributos
         if (isset($datos['CbteTipo']) && in_array($datos['CbteTipo'], [11, 12, 13, 15]) &&
             ((isset($datos['ImpIVA']) && $datos['ImpIVA'] > 0) || (isset($datos['ImpTrib']) && $datos['ImpTrib'] > 0))) {
             $errores[] = 'Factura C no debe tener IVA ni tributos';
@@ -171,19 +175,19 @@ class RegistrarCompCAEAValidator{
 
         $errores = [];
         if (isset($datos['CbteTipo']) && !in_array(intval($datos['CbteTipo']), $cbteTiposValidos, true)) {
-            $errores[] = 'CbteTipo inválido';
+            $errores[] = 'Tipo de comprobante no válido. [CbteTipo inválido]';
         }
         if (isset($datos['Concepto']) && !in_array(intval($datos['Concepto']), $conceptosValidos, true)) {
-            $errores[] = 'Concepto inválido';
+            $errores[] = 'Concepto no válido. [Concepto inválido]';
         }
         if (isset($datos['DocTipo']) && !in_array(intval($datos['DocTipo']), $docTiposValidos, true)) {
-            $errores[] = 'DocTipo inválido';
+            $errores[] = 'Tipo de documento no válido. [DocTipo inválido]';
         }
         if (isset($datos['IdCondicionIVA']) && !in_array(intval($datos['IdCondicionIVA']), $condicionIVAValidos, true)) {
-            $errores[] = 'IdCondicionIVA inválido';
+            $errores[] = 'Condición de IVA no válida. [IdCondicionIVA inválido]';
         }
         if (isset($datos['MonId']) && !in_array($datos['MonId'], $monedasValidas, true)) {
-            $errores[] = 'MonId inválido';
+            $errores[] = 'Moneda no válida. [MonId inválido]';
         }
         return $errores;
     }
